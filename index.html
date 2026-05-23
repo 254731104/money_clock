@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>💰 金币入袋 - 工资实时计算</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0c0c1e 0%, #1a1a3e 50%, #0a1628 100%);
+            min-height: 100vh;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .stars-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .star {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            animation: starTwinkle 3s ease-in-out infinite;
+        }
+
+        @keyframes starTwinkle {
+            0%, 100% { opacity: 0.2; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.5); }
+        }
+
+        .side-panel {
+            position: fixed;
+            top: 0;
+            width: 260px;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(20px);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            padding: 15px;
+            border: 1px solid rgba(255, 215, 0, 0.15);
+        }
+
+        .side-panel.left {
+            left: 0;
+            border-right: 2px solid rgba(0, 255, 136, 0.3);
+            background: linear-gradient(180deg, rgba(0, 255, 136, 0.05) 0%, transparent 50%);
+        }
+
+        .side-panel.right {
+            right: 0;
+            border-left: 2px solid rgba(255, 215, 0, 0.3);
+            background: linear-gradient(180deg, rgba(255, 215, 0, 0.05) 0%, transparent 50%);
+        }
+
+        .panel-header {
+            text-align: center;
+            padding: 12px;
+            margin-bottom: 12px;
+            border-radius: 10px;
+            background: rgba(0, 0, 0, 0.3);
+        }
+
+        .panel-header h2 {
+            font-size: 1rem;
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+
+        .side-panel.left .panel-header h2 {
+            color: #00ff88;
+            text-shadow: 0 0 15px rgba(0, 255, 136, 0.6);
+        }
+
+        .side-panel.right .panel-header h2 {
+            color: #ffd700;
+            text-shadow: 0 0 15px rgba(255, 215, 0, 0.6);
+        }
+
+        .panel-header p {
+            font-size: 0.7rem;
+            color: rgba(255, 255, 255, 0.5);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .input-section {
+            background: rgba(0, 0, 0, 0.25);
+            border-radius: 8px;
+            padding: 10px;
+            margin-bottom: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .input-group {
+            margin-bottom: 8px;
+        }
+
+        .input-group label {
+            display: block;
+            color: rgba(255, 255, 255, 0.75);
+            font-size: 0.7rem;
+            margin-bottom: 3px;
+            font-weight: 500;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 6px 8px;
+            font-size: 0.8rem;
+            border: none;
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.08);
+            color: #fff;
+            transition: all 0.3s ease;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            background: rgba(255, 255, 255, 0.15);
+            box-shadow: 0 0 10px rgba(255, 215, 0, 0.3);
+        }
+
+        .input-group input::placeholder {
+            color: rgba(255, 255, 255, 0.35);
+            font-size: 0.75rem;
+        }
+
+        .btn-calculate {
+            width: 100%;
+            padding: 10px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            color: #1a1a2e;
+            background: linear-gradient(45deg, #ffd700, #ffec8b);
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 5px;
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.4);
+        }
+
+        .btn-calculate:hover {
+            transform: translateY(-2px) scale(1.02);
+            box-shadow: 0 10px 30px rgba(255, 215, 0, 0.6);
+        }
+
+        .stats-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .money-display {
+            text-align: center;
+            padding: 15px 10px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            margin-bottom: 10px;
+            border: 1px solid rgba(255, 215, 0, 0.15);
+        }
+
+        .side-panel.left .money-display {
+            border-color: rgba(0, 255, 136, 0.15);
+        }
+
+        .money-label {
+            font-size: 0.7rem;
+            color: rgba(255, 255, 255, 0.5);
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .money-amount {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #ffd700;
+            text-shadow: 0 0 20px rgba(255, 215, 0, 0.7);
+            transition: all 0.2s ease;
+        }
+
+        .side-panel.left .money-amount {
+            color: #00ff88;
+            text-shadow: 0 0 20px rgba(0, 255, 136, 0.7);
+        }
+
+        .money-amount.updating {
+            animation: moneyPulse 0.3s ease-in-out;
+        }
+
+        @keyframes moneyPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.15); }
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 6px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 6px;
+            padding: 8px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateY(-1px);
+        }
+
+        .stat-card .stat-value {
+            font-size: 0.9rem;
+            font-weight: bold;
+            color: #ffd700;
+        }
+
+        .side-panel.left .stat-card .stat-value {
+            color: #00ff88;
+        }
+
+        .stat-card .stat-label {
+            font-size: 0.65rem;
+            color: rgba(255, 255, 255, 0.45);
+            margin-top: 2px;
+        }
+
+        .main-area {
+            position: fixed;
+            top: 0;
+            left: 260px;
+            right: 260px;
+            height: 100%;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            padding-bottom: 150px;
+        }
+
+        .comparison-bar-container {
+            position: absolute;
+            top: 50px;
+            width: 80%;
+            z-index: 50;
+        }
+
+        .comparison-bar {
+            height: 25px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .comparison-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00ff88, #ffd700);
+            border-radius: 15px;
+            transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 0 30px rgba(255, 215, 0, 0.6);
+        }
+
+        .comparison-labels {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 8px;
+        }
+
+        .comparison-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .comparison-label.left {
+            color: #00ff88;
+            text-shadow: 0 0 10px rgba(0, 255, 136, 0.5);
+        }
+
+        .comparison-label.right {
+            color: #ffd700;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+        }
+
+        .money-bag-container {
+            position: relative;
+            z-index: 20;
+        }
+
+        .money-bag {
+            width: 200px;
+            height: 180px;
+            background: linear-gradient(180deg, #8B4513 0%, #654321 50%, #4a3728 100%);
+            border-radius: 15px 15px 60px 60px;
+            box-shadow: 0 15px 60px rgba(0, 0, 0, 0.7), inset 0 -15px 40px rgba(0, 0, 0, 0.5);
+            animation: bagFloat 2s ease-in-out infinite;
+            position: relative;
+        }
+
+        .money-bag::before {
+            content: '';
+            position: absolute;
+            top: -40px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100px;
+            height: 50px;
+            background: linear-gradient(180deg, #A0522D 0%, #8B4513 100%);
+            border-radius: 50px 50px 0 0;
+            box-shadow: 0 -8px 25px rgba(0, 0, 0, 0.4);
+        }
+
+        .money-bag::after {
+            content: '💰';
+            position: absolute;
+            top: -70px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 3.5rem;
+            animation: coinJump 1.2s ease-in-out infinite;
+            filter: drop-shadow(0 0 20px rgba(255, 215, 0, 0.8));
+        }
+
+        @keyframes bagFloat {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+        }
+
+        @keyframes coinJump {
+            0%, 100% { transform: translateX(-50%) translateY(0) scale(1); }
+            50% { transform: translateX(-50%) translateY(-15px) scale(1.2); }
+        }
+
+        .bag-glow {
+            position: absolute;
+            bottom: -50px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 400px;
+            height: 250px;
+            background: radial-gradient(ellipse, rgba(255, 215, 0, 0.4) 0%, transparent 70%);
+            animation: bagGlowPulse 1.8s ease-in-out infinite;
+            pointer-events: none;
+        }
+
+        @keyframes bagGlowPulse {
+            0%, 100% { opacity: 0.4; transform: translateX(-50%) scale(1); }
+            50% { opacity: 0.8; transform: translateX(-50%) scale(1.2); }
+        }
+
+        .money-bag.gaining {
+            animation: bagGain 0.4s ease-out;
+        }
+
+        @keyframes bagGain {
+            0% { transform: scale(1); }
+            30% { transform: scale(1.25); }
+            100% { transform: scale(1); }
+        }
+
+        .coin {
+            position: absolute;
+            animation: coinFall ease-in forwards;
+            filter: drop-shadow(0 0 15px currentColor);
+            z-index: 15;
+        }
+
+        @keyframes coinFall {
+            0% {
+                transform: translateY(-200px) rotate(0deg) scale(0.3);
+                opacity: 0;
+            }
+            10% {
+                opacity: 1;
+            }
+            30% {
+                transform: translateY(20vh) rotate(360deg) scale(1.4);
+            }
+            60% {
+                transform: translateY(50vh) rotate(720deg) scale(1);
+            }
+            80% {
+                transform: translateY(70vh) rotate(1080deg) scale(0.8);
+            }
+            100% {
+                transform: translateY(85vh) rotate(1440deg) scale(0.2);
+                opacity: 0;
+            }
+        }
+
+        .particle {
+            position: absolute;
+            border-radius: 50%;
+            pointer-events: none;
+            animation: particleBurst ease-out forwards;
+            z-index: 25;
+        }
+
+        @keyframes particleBurst {
+            0% {
+                transform: scale(0);
+                opacity: 0;
+            }
+            20% {
+                opacity: 1;
+            }
+            100% {
+                transform: scale(1);
+                opacity: 0;
+            }
+        }
+
+        .burst-ring {
+            position: absolute;
+            border: 3px solid #ffd700;
+            border-radius: 50%;
+            animation: ringExpand ease-out forwards;
+            pointer-events: none;
+            z-index: 30;
+        }
+
+        @keyframes ringExpand {
+            0% {
+                transform: scale(0);
+                opacity: 1;
+            }
+            100% {
+                transform: scale(3);
+                opacity: 0;
+            }
+        }
+
+        @media (max-width: 1200px) {
+            .side-panel {
+                width: 220px;
+            }
+
+            .main-area {
+                left: 220px;
+                right: 220px;
+            }
+
+            .money-bag {
+                width: 160px;
+                height: 150px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            body {
+                overflow-y: auto;
+            }
+
+            .side-panel {
+                position: relative;
+                width: 100%;
+                height: auto;
+                border-right: none;
+                border-left: none;
+                border-bottom: 2px solid rgba(255, 215, 0, 0.3);
+            }
+
+            .side-panel.right {
+                border-top: 2px solid rgba(255, 215, 0, 0.3);
+                border-bottom: none;
+            }
+
+            .main-area {
+                position: relative;
+                left: 0;
+                right: 0;
+                height: 400px;
+                padding-bottom: 100px;
+            }
+
+            .money-bag {
+                width: 120px;
+                height: 110px;
+            }
+
+            .comparison-bar-container {
+                position: relative;
+                top: 20px;
+                width: 90%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="stars-bg" id="starsBg"></div>
+
+    <div class="side-panel left">
+        <div class="panel-header">
+            <h2>💪 实际收入</h2>
+            <p>Actual Income</p>
+        </div>
+
+        <div class="input-section">
+            <div class="input-group">
+                <label>月薪</label>
+                <input type="number" id="actualSalary" placeholder="输入月薪" min="0" step="100">
+            </div>
+            <div class="input-group">
+                <label>工作天数/月</label>
+                <input type="number" id="actualWorkDays" placeholder="天数" min="1" max="31" value="22">
+            </div>
+            <div class="input-group">
+                <label>工作时长/天</label>
+                <input type="number" id="actualWorkHours" placeholder="小时" min="1" max="24" value="8">
+            </div>
+            <div class="input-group">
+                <label>上班时间</label>
+                <input type="time" id="startTime" value="09:00">
+            </div>
+            <button class="btn-calculate" onclick="startActualCalculation()">开始</button>
+        </div>
+
+        <div class="stats-section">
+            <div class="money-display">
+                <div class="money-label">累计收入</div>
+                <div class="money-amount" id="actualMoney">¥ 0.00</div>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value" id="actualPerSecond">¥ 0.00</div>
+                    <div class="stat-label">每秒</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="actualPerMinute">¥ 0.00</div>
+                    <div class="stat-label">每分钟</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="actualPerHour">¥ 0.00</div>
+                    <div class="stat-label">每小时</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="actualPerDay">¥ 0.00</div>
+                    <div class="stat-label">每日</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="side-panel right">
+        <div class="panel-header">
+            <h2>🌟 理想收入</h2>
+            <p>Target Income</p>
+        </div>
+
+        <div class="input-section">
+            <div class="input-group">
+                <label>目标月薪</label>
+                <input type="number" id="idealSalary" placeholder="输入月薪" min="0" step="100" value="50000">
+            </div>
+            <div class="input-group">
+                <label>工作天数/月</label>
+                <input type="number" id="idealWorkDays" placeholder="天数" min="1" max="31" value="22">
+            </div>
+            <div class="input-group">
+                <label>工作时长/天</label>
+                <input type="number" id="idealWorkHours" placeholder="小时" min="1" max="24" value="8">
+            </div>
+            <button class="btn-calculate" onclick="updateIdeal()">更新</button>
+        </div>
+
+        <div class="stats-section">
+            <div class="money-display">
+                <div class="money-label">累计收入</div>
+                <div class="money-amount" id="idealMoney">¥ 0.00</div>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value" id="idealPerSecond">¥ 0.00</div>
+                    <div class="stat-label">每秒</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="idealPerMinute">¥ 0.00</div>
+                    <div class="stat-label">每分钟</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="idealPerHour">¥ 0.00</div>
+                    <div class="stat-label">每小时</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="idealPerDay">¥ 0.00</div>
+                    <div class="stat-label">每日</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="main-area">
+        <div class="comparison-bar-container">
+            <div class="comparison-bar">
+                <div class="comparison-fill" id="comparisonFill"></div>
+            </div>
+            <div class="comparison-labels">
+                <div class="comparison-label left">实际</div>
+                <div class="comparison-label right">理想</div>
+            </div>
+        </div>
+
+        <div class="money-bag-container">
+            <div class="bag-glow"></div>
+            <div class="money-bag" id="moneyBag"></div>
+        </div>
+    </div>
+
+    <script>
+        let idealMoney = 0;
+        let idealPerSecond = 0;
+        let actualMoney = 0;
+        let actualPerSecond = 0;
+        let actualIntervalId = null;
+        let idealIntervalId = null;
+        let audioContext = null;
+
+        function initAudioContext() {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        function playCoinSound(amount = 1) {
+            if (!audioContext) initAudioContext();
+            
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            const baseFreq = 800 + amount * 100;
+            oscillator.type = 'sine';
+            oscillator.frequency.setValueAtTime(baseFreq, audioContext.currentTime);
+            oscillator.frequency.exponentialRampToValueAtTime(baseFreq * 0.6, audioContext.currentTime + 0.1);
+            oscillator.frequency.exponentialRampToValueAtTime(baseFreq * 0.8, audioContext.currentTime + 0.15);
+            
+            gainNode.gain.setValueAtTime(0.5, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.25);
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.25);
+        }
+
+        function playBurstSound() {
+            if (!audioContext) initAudioContext();
+            
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.type = 'triangle';
+            oscillator.frequency.setValueAtTime(1200, audioContext.currentTime);
+            oscillator.frequency.exponentialRampToValueAtTime(400, audioContext.currentTime + 0.2);
+            
+            gainNode.gain.setValueAtTime(0.4, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.3);
+        }
+
+        function initStars() {
+            const container = document.getElementById('starsBg');
+            for (let i = 0; i < 150; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                const size = Math.random() * 3 + 1;
+                star.style.width = size + 'px';
+                star.style.height = size + 'px';
+                star.style.left = Math.random() * 100 + '%';
+                star.style.top = Math.random() * 100 + '%';
+                star.style.animationDelay = Math.random() * 3 + 's';
+                star.style.animationDuration = (Math.random() * 2 + 2) + 's';
+                container.appendChild(star);
+            }
+        }
+
+        function createCoin(amount = 1, isIdeal = false) {
+            const mainArea = document.querySelector('.main-area');
+            const coin = document.createElement('div');
+            coin.className = 'coin';
+            
+            const currencies = ['🪙', '💰', '💎', '✨', '🏆'];
+            const currency = currencies[Math.floor(Math.random() * currencies.length)];
+            coin.textContent = currency;
+            
+            const size = Math.min(2 + amount * 0.5, 6);
+            coin.style.fontSize = size + 'rem';
+            coin.style.left = (Math.random() * 50 + 25) + '%';
+            coin.style.color = isIdeal ? '#ffd700' : '#00ff88';
+            coin.style.animationDuration = (2 + Math.random() * 1.5) + 's';
+            
+            mainArea.appendChild(coin);
+            
+            setTimeout(() => {
+                coin.remove();
+            }, 3500);
+        }
+
+        function createBurstEffect(x, y) {
+            const mainArea = document.querySelector('.main-area');
+            
+            for (let i = 0; i < 12; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                const colors = ['#ffd700', '#ffec8b', '#ff6b6b', '#00ff88', '#ffffff'];
+                particle.style.background = colors[Math.floor(Math.random() * colors.length)];
+                particle.style.boxShadow = `0 0 10px ${particle.style.background}`;
+                const size = Math.random() * 8 + 4;
+                particle.style.width = size + 'px';
+                particle.style.height = size + 'px';
+                particle.style.left = x + 'px';
+                particle.style.bottom = y + 'px';
+                particle.style.animationDuration = (0.5 + Math.random() * 0.5) + 's';
+                
+                const angle = (Math.PI * 2 * i) / 12;
+                const distance = 80 + Math.random() * 60;
+                const tx = Math.cos(angle) * distance;
+                const ty = Math.sin(angle) * distance;
+                particle.style.animationName = 'none';
+                particle.animate([
+                    { transform: 'translate(0, 0) scale(0)', opacity: 0 },
+                    { transform: `translate(${tx}px, ${-ty}px) scale(1)`, opacity: 1 },
+                    { transform: `translate(${tx * 1.5}px, ${-ty * 1.5}px) scale(0)`, opacity: 0 }
+                ], {
+                    duration: 600 + Math.random() * 400,
+                    easing: 'ease-out'
+                });
+                
+                mainArea.appendChild(particle);
+                
+                setTimeout(() => particle.remove(), 1000);
+            }
+            
+            const ring = document.createElement('div');
+            ring.className = 'burst-ring';
+            ring.style.left = x - 30 + 'px';
+            ring.style.bottom = y - 30 + 'px';
+            ring.style.width = '60px';
+            ring.style.height = '60px';
+            mainArea.appendChild(ring);
+            
+            setTimeout(() => ring.remove(), 600);
+        }
+
+        function animateBag() {
+            const bag = document.getElementById('moneyBag');
+            bag.classList.remove('gaining');
+            void bag.offsetWidth;
+            bag.classList.add('gaining');
+            
+            createBurstEffect(window.innerWidth / 2 - 260, 180);
+        }
+
+        function updateComparison() {
+            const ideal = parseFloat(document.getElementById('idealMoney').textContent.replace('¥ ', '')) || 0;
+            const actual = parseFloat(document.getElementById('actualMoney').textContent.replace('¥ ', '')) || 0;
+            const total = ideal + actual || 1;
+            const percentage = Math.min((actual / total) * 100, 100);
+            
+            document.getElementById('comparisonFill').style.width = percentage + '%';
+        }
+
+        function updateIdealDisplay() {
+            const el = document.getElementById('idealMoney');
+            el.textContent = '¥ ' + idealMoney.toFixed(2);
+            el.classList.add('updating');
+            setTimeout(() => el.classList.remove('updating'), 300);
+            updateComparison();
+        }
+
+        function updateActualDisplay() {
+            const el = document.getElementById('actualMoney');
+            el.textContent = '¥ ' + actualMoney.toFixed(2);
+            el.classList.add('updating');
+            setTimeout(() => el.classList.remove('updating'), 300);
+            updateComparison();
+        }
+
+        function updateIdeal() {
+            const salary = parseFloat(document.getElementById('idealSalary').value) || 50000;
+            const workDays = parseInt(document.getElementById('idealWorkDays').value) || 22;
+            const workHours = parseInt(document.getElementById('idealWorkHours').value) || 8;
+
+            const workSeconds = workDays * workHours * 3600;
+            idealPerSecond = salary / workSeconds;
+
+            document.getElementById('idealPerSecond').textContent = '¥ ' + idealPerSecond.toFixed(4);
+            document.getElementById('idealPerMinute').textContent = '¥ ' + (idealPerSecond * 60).toFixed(2);
+            document.getElementById('idealPerHour').textContent = '¥ ' + (idealPerSecond * 3600).toFixed(2);
+            document.getElementById('idealPerDay').textContent = '¥ ' + (idealPerSecond * 3600 * workHours).toFixed(2);
+
+            if (idealIntervalId) clearInterval(idealIntervalId);
+
+            idealMoney = 0;
+
+            idealIntervalId = setInterval(() => {
+                idealMoney += idealPerSecond;
+                updateIdealDisplay();
+
+                if (Math.random() > 0.7) {
+                    playCoinSound(idealPerSecond * 50);
+                    createCoin(idealPerSecond * 50, true);
+                    if (Math.random() > 0.6) animateBag();
+                }
+            }, 100);
+        }
+
+        function startActualCalculation() {
+            initAudioContext();
+            const salary = parseFloat(document.getElementById('actualSalary').value) || 0;
+            const workDays = parseInt(document.getElementById('actualWorkDays').value) || 22;
+            const workHours = parseInt(document.getElementById('actualWorkHours').value) || 8;
+            const startTimeStr = document.getElementById('startTime').value || '09:00';
+
+            if (salary <= 0) {
+                alert('请输入有效的月薪金额');
+                return;
+            }
+
+            const workSeconds = workDays * workHours * 3600;
+            actualPerSecond = salary / workSeconds;
+
+            document.getElementById('actualPerSecond').textContent = '¥ ' + actualPerSecond.toFixed(4);
+            document.getElementById('actualPerMinute').textContent = '¥ ' + (actualPerSecond * 60).toFixed(2);
+            document.getElementById('actualPerHour').textContent = '¥ ' + (actualPerSecond * 3600).toFixed(2);
+            document.getElementById('actualPerDay').textContent = '¥ ' + (actualPerSecond * 3600 * workHours).toFixed(2);
+
+            if (actualIntervalId) clearInterval(actualIntervalId);
+
+            const now = new Date();
+            const [hours, minutes] = startTimeStr.split(':').map(Number);
+            const startTime = new Date();
+            startTime.setHours(hours, minutes, 0, 0);
+
+            if (now < startTime) {
+                startTime.setDate(startTime.getDate() - 1);
+            }
+
+            const elapsedSeconds = (now - startTime) / 1000;
+            const workElapsedSeconds = Math.min(elapsedSeconds, workHours * 3600);
+            actualMoney = workElapsedSeconds * actualPerSecond;
+
+            actualIntervalId = setInterval(() => {
+                actualMoney += actualPerSecond;
+                const currentElapsed = (new Date() - startTime) / 1000;
+                
+                if (currentElapsed > workHours * 3600) {
+                    actualMoney = Math.min(actualMoney, salary);
+                }
+
+                updateActualDisplay();
+
+                if (Math.random() > 0.65) {
+                    playCoinSound(actualPerSecond * 50);
+                    createCoin(actualPerSecond * 50, false);
+                    if (Math.random() > 0.5) {
+                        animateBag();
+                        playBurstSound();
+                    }
+                }
+            }, 100);
+        }
+
+        initStars();
+        updateIdeal();
+    </script>
+</body>
+</html>
